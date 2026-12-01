@@ -1,0 +1,27 @@
+services:
+  hr-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${PG_DB:-hr}
+      POSTGRES_USER: ${PG_USER:-hr}
+      POSTGRES_PASSWORD: ${PG_PASSWORD:-hr-secret}
+    volumes:
+      - hr-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: pg_isready -q -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"
+      interval: 2s
+      retries: 30
+
+  hr-api:
+    build: .
+    depends_on:
+      hr-db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg2://${PG_USER:-hr}:${PG_PASSWORD:-hr-secret}@hr-db/${PG_DB:-hr}
+      API_KEY: ${API_KEY:-dev-key}
+    ports:
+      - ${HR_PORT:-8000}:8000
+
+volumes:
+  hr-pgdata:
